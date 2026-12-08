@@ -1361,6 +1361,7 @@
       cursor:text;
       transition:background .18s,box-shadow .18s;
       word-break:break-word;
+      white-space:pre-wrap;
       line-height:1.5;
     }
     .signature-line:hover{background:rgba(255,255,255,0.55);}
@@ -3560,8 +3561,9 @@
       });
 
       document.addEventListener('keydown',e=>{
-        const tag=document.activeElement.tagName.toLowerCase();
-        const typing=(tag==='input'||tag==='textarea');
+        const active=document.activeElement;
+        const tag=active?active.tagName.toLowerCase():'';
+        const typing=(tag==='input'||tag==='textarea'||(active&&active.isContentEditable));
         const playlistOpen=dom.playlistModal.classList.contains('show');
         const shortcutOpen=dom.shortcutModal.classList.contains('show');
 
