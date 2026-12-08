@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "savedAt": "2026-12-08T01:00:00.000Z",
+  "note": "Avril 音乐站 - 收藏主备份。导出后把文件覆盖到仓库里的这个文件，即可永久保存孩子的收藏。",
+  "favorites": [
+    {
+      "uid": "netease-45638",
+      "source": "netease",
+      "songid": "45638",
+      "title": "如愿",
+      "artist": "王菲",
+      "album": "如愿",
+      "detailsLoaded": false,
+      "audioUrl": null,
+      "lrc": null,
+      "lrcUrl": null
+    },
+    {
+      "uid": "netease-890484",
+      "source": "netease",
+      "songid": "890484",
+      "title": "依然在路上",
+      "artist": "李健",
+      "album": "依然在路上",
+      "detailsLoaded": false,
+      "audioUrl": null,
+      "lrc": null,
+      "lrcUrl": null
+    }
+  ],
+  "playlists": []
+}
