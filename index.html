@@ -5,7 +5,8 @@
   Original source credit: "Zhenchao Jin + GPT 5.1". Apache-2.0 licensed.
   Changes (2026): Avril light pink/lavender theme and inline SVG avatar;
   editable personal signature; footer attribution linking to the original
-  repository; and a static library.json backup/restore workflow for favorites.
+  repository; a static library.json backup/restore workflow for favorites;
+  and a switchable fresh blue skin alongside the default pink skin.
   See LICENSE in this repository for the full license and attribution.
 -->
 <html lang="zh">
@@ -78,7 +79,7 @@
       background: radial-gradient(circle at 0 0, rgba(255,255,255,0.06), transparent 60%),
                   radial-gradient(circle at 100% 100%, rgba(136,196,255,0.10), transparent 60%),
                   rgba(0,0,0,0.45);
-      backdrop-filter: blur(14px);
+      /* 移除 backdrop-filter：与每帧重绘的背景 canvas 合成时会让内容层间歇性消失（闪烁） */
       box-shadow:
         0 0 40px rgba(0,0,0,0.9),
         0 0 120px rgba(136,196,255,0.35);
@@ -118,10 +119,12 @@
     }
 
     .pikachu-box {
+      position: relative;
       width: 72px;
       height: 72px;
       border-radius: 50%;
       padding: 4px;
+      cursor: pointer;
       background:
         radial-gradient(circle at 30% 0, rgba(255,255,255,0.65), rgba(255,230,140,1)),
         radial-gradient(circle at 70% 100%, rgba(255,150,200,0.9), rgba(255,220,130,0.9));
@@ -140,6 +143,41 @@
       border-radius: 50%;
       object-fit: cover;
     }
+    /* 头像换图提示与恢复默认按钮 */
+    .pikachu-box::after{
+      content:"✎";
+      position:absolute;
+      right:-2px; bottom:-2px;
+      width:20px; height:20px;
+      border-radius:50%;
+      background:rgba(255,255,255,0.92);
+      color:#8a6a80;
+      font-size:12px;
+      line-height:20px;
+      text-align:center;
+      box-shadow:0 2px 6px rgba(0,0,0,0.2);
+      opacity:0;
+      transition:opacity .18s;
+      pointer-events:none;
+    }
+    .pikachu-box:hover::after{opacity:1;}
+    .avatar-reset-btn{
+      position:absolute;
+      left:-8px; bottom:-4px;
+      width:22px; height:22px;
+      border-radius:50%;
+      border:1px solid rgba(224,188,210,0.8);
+      background:rgba(255,255,255,0.95);
+      color:#a17490;
+      font-size:13px;
+      line-height:1;
+      cursor:pointer;
+      opacity:0;
+      transition:opacity .18s;
+      z-index:2;
+    }
+    .pikachu-box:hover .avatar-reset-btn{opacity:1;}
+    html[data-theme="blue"] .avatar-reset-btn{border-color:rgba(120,170,215,0.8);color:#456d8f;}
     @keyframes pika-float {
       0%,100% { transform: translateY(0); }
       50%     { transform: translateY(-5px); }
@@ -190,6 +228,33 @@
       box-shadow: 0 0 8px rgba(245,200,76,0.8);
     }
 
+    /* 换肤切换按钮：跟随当前主题的 CSS 变量自动适配 */
+    .theme-toggle {
+      display: inline-flex;
+      border-radius: 999px;
+      padding: 2px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255,255,255,0.55);
+    }
+    .theme-btn {
+      border: none;
+      background: transparent;
+      padding: 3px 10px;
+      border-radius: 999px;
+      color: var(--text-sub);
+      font-size: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform .12s ease;
+    }
+    .theme-btn:active { transform: scale(.94); }
+    .theme-btn.active {
+      background: linear-gradient(135deg, var(--accent-strong), var(--accent));
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.16);
+    }
+
     .shortcut-hint {
       max-width: 260px;
       text-align: right;
@@ -230,18 +295,13 @@
       border-radius: 18px;
       background: var(--panel-glass-soft);
       border: 1px solid var(--border-subtle);
-      backdrop-filter: blur(18px);
+      /* 移除 backdrop-filter：与每帧重绘的背景 canvas 合成时会让面板内容间歇性消失（闪烁） */
       box-shadow: 0 14px 34px rgba(0,0,0,0.85);
       z-index: 0;
     }
+    /* 面板背景已改为不透明，该装饰伪元素（inset:-25% + z-index:-1）会在合成时造成内容闪烁，禁用 */
     .panel::before {
-      content: "";
-      position: absolute;
-      inset: -25%;
-      background: radial-gradient(circle at 0 0, rgba(255,255,255,0.08), transparent 60%);
-      opacity: .5;
-      pointer-events: none;
-      z-index: -1;
+      display: none;
     }
 
     .panel-header {
@@ -718,7 +778,7 @@
       content:"";
       position:absolute;
       pointer-events:none;
-      mix-blend-mode:screen;
+      /* 移除 mix-blend-mode:screen：混合模式需反复采样下方画布，与动画叠加会导致本区域闪烁 */
     }
     .lyrics-container::before {
       inset:-25%;
@@ -730,8 +790,8 @@
         rgba(186,132,255,0.40),
         rgba(255,214,102,0.08)
       );
-      opacity:0.46;
-      filter:blur(14px);
+      opacity:0.16;
+      /* 移除 filter:blur：模糊滤镜在旋转动画下会强制重建合成层，导致本区域闪烁 */
       animation: lyricsGlow 16s linear infinite;
     }
     @keyframes lyricsGlow { to { transform:rotate(360deg);} }
@@ -1099,8 +1159,8 @@
     .modal-backdrop {
       position:fixed;
       inset:0;
-      background:rgba(5,7,20,0.86);
-      backdrop-filter:blur(18px);
+      background:rgba(5,7,20,0.92);
+      /* 移除 backdrop-filter：与每帧重绘的背景 canvas 合成时会引发闪烁 */
       display:none;
       align-items:center;
       justify-content:center;
@@ -1237,8 +1297,8 @@
     /* ============ Avril 浅色主题覆盖层 ============ */
     :root{
       --bg-dark:#fff6fa;
-      --panel-glass:rgba(255,255,255,0.70);
-      --panel-glass-soft:rgba(255,255,255,0.56);
+      --panel-glass:rgba(255,255,255,0.94);
+      --panel-glass-soft:rgba(255,255,255,0.92);
       --accent:#ef9bc1;
       --accent-strong:#f6b8d4;
       --accent-pink:#ef9bc1;
@@ -1255,7 +1315,7 @@
                  radial-gradient(circle at 88% 100%,#eee4ff 0,transparent 60%),
                  #fff6fa !important;
     }
-    .app{background:rgba(255,255,255,0.52) !important;border:1px solid rgba(224,188,210,0.45) !important;box-shadow:0 12px 36px rgba(210,160,190,0.20) !important;}
+    .app{background:rgba(255,250,253,0.97) !important;border:1px solid rgba(224,188,210,0.45) !important;box-shadow:0 12px 36px rgba(210,160,190,0.20) !important;}
     header{background:linear-gradient(120deg,rgba(255,255,255,0.92),rgba(255,238,247,0.85)) !important;border:1px solid rgba(224,188,210,0.5) !important;box-shadow:0 8px 22px rgba(210,160,190,0.16) !important;}
     .pikachu-box{background:linear-gradient(135deg,#ffd9ea,#e7d6ff) !important;box-shadow:0 6px 16px rgba(220,170,200,0.32) !important;border:2px solid #fff !important;animation:pika-float 2.4s ease-in-out infinite;}
     .title-text h1{color:#7d4d6b !important;text-shadow:0 1px 2px rgba(255,255,255,0.9) !important;}
@@ -1264,7 +1324,6 @@
     .lang-btn.active{background:linear-gradient(135deg,#f6b8d4,#ef9bc1) !important;color:#fff !important;box-shadow:0 3px 8px rgba(239,155,193,0.4) !important;}
     .shortcut-toggle-btn{background:rgba(255,255,255,0.7) !important;color:#9c8997 !important;box-shadow:0 3px 8px rgba(210,160,190,0.18) !important;}
     .panel{background:var(--panel-glass-soft) !important;border:1px solid rgba(224,188,210,0.45) !important;box-shadow:0 10px 26px rgba(210,160,190,0.18) !important;}
-    .panel::before{background:radial-gradient(circle at 0 0,rgba(255,255,255,0.7),transparent 60%) !important;}
     .chip{background:rgba(239,155,193,0.12) !important;color:#a17490 !important;border:1px solid rgba(224,188,210,0.5) !important;}
     .btn{background:linear-gradient(135deg,#f8c4db,#ef9bc1) !important;color:#fff !important;box-shadow:0 6px 14px rgba(239,155,193,0.35) !important;}
     .btn-secondary{background:linear-gradient(135deg,#d9cef6,#b7a4ec) !important;color:#fff !important;box-shadow:0 5px 12px rgba(183,164,236,0.32) !important;}
@@ -1348,6 +1407,23 @@
       .library-actions .btn{font-size:12px;padding:8px 14px;}
     }
 
+    /* ===== 可编辑网站名称 ===== */
+    .site-title{
+      outline:none;
+      border-radius:6px;
+      padding:1px 5px;
+      margin-left:-5px;
+      max-width:100%;
+      cursor:text;
+      transition:background .18s,box-shadow .18s;
+      word-break:break-word;
+    }
+    .site-title:hover{background:rgba(255,255,255,0.55);}
+    .site-title:focus{background:rgba(255,255,255,0.9);box-shadow:0 0 0 2px rgba(239,155,193,0.35);}
+    .site-title:empty::before{content:attr(data-placeholder);color:#c5b4bf;pointer-events:none;}
+    html[data-theme="blue"] .site-title:hover{background:rgba(255,255,255,0.6) !important;}
+    html[data-theme="blue"] .site-title:focus{background:rgba(255,255,255,0.95) !important;box-shadow:0 0 0 2px rgba(20,102,196,0.35) !important;}
+
     /* ===== 可编辑签名 / 心情 ===== */
     .signature-line{
       margin:2px 0 0;
@@ -1361,7 +1437,6 @@
       cursor:text;
       transition:background .18s,box-shadow .18s;
       word-break:break-word;
-      white-space:pre-wrap;
       line-height:1.5;
     }
     .signature-line:hover{background:rgba(255,255,255,0.55);}
@@ -1386,7 +1461,128 @@
       transition:background .18s,transform .12s;
     }
     .footer-powered:hover{background:rgba(255,201,224,0.9);transform:translateY(-1px);}
+
+    /* ============ 清新蓝色主题：html[data-theme="blue"] 时生效 ============ */
+    html[data-theme="blue"]{
+      --bg-dark:#eef7ff;
+      --panel-glass:rgba(255,255,255,0.94);
+      --panel-glass-soft:rgba(255,255,255,0.92);
+      --accent:#1466c4;
+      --accent-strong:#3f8fe0;
+      --accent-pink:#2b7ed0;
+      --accent-blue:#3a82d6;
+      --accent-green:#4fbfa8;
+      --accent-red:#ec8a9c;
+      --text-main:#2f4d63;
+      --text-sub:#7893a6;
+      --border-subtle:rgba(120,170,215,0.55);
+    }
+    html[data-theme="blue"],html[data-theme="blue"] body{background:#eef7ff !important;color:#2f4d63 !important;}
+    html[data-theme="blue"] #bg-canvas{
+      background:radial-gradient(circle at 12% 0,#d8ecff 0,transparent 55%),
+                 radial-gradient(circle at 88% 100%,#e2eeff 0,transparent 60%),
+                 #eef7ff !important;
+    }
+    html[data-theme="blue"] .app{background:rgba(248,252,255,0.97) !important;border:1px solid rgba(120,170,215,0.45) !important;box-shadow:0 12px 36px rgba(40,95,165,0.20) !important;}
+    html[data-theme="blue"] header{background:linear-gradient(120deg,rgba(255,255,255,0.94),rgba(205,230,250,0.88)) !important;border:1px solid rgba(120,170,215,0.5) !important;box-shadow:0 8px 22px rgba(40,95,165,0.16) !important;}
+    html[data-theme="blue"] .pikachu-box{background:linear-gradient(135deg,#c2dffb,#ccdef8) !important;box-shadow:0 6px 16px rgba(40,95,165,0.32) !important;border:2px solid #fff !important;animation:pika-float 2.4s ease-in-out infinite;}
+    html[data-theme="blue"] .title-text h1{color:#174a75 !important;text-shadow:0 1px 2px rgba(255,255,255,0.9) !important;}
+    html[data-theme="blue"] .lang-toggle,
+    html[data-theme="blue"] .theme-toggle{border:1px solid rgba(120,170,215,0.6) !important;background:rgba(255,255,255,0.75) !important;}
+    html[data-theme="blue"] .lang-btn,
+    html[data-theme="blue"] .theme-btn{color:#7893a6 !important;}
+    html[data-theme="blue"] .lang-btn.active,
+    html[data-theme="blue"] .theme-btn.active{background:linear-gradient(135deg,#3f8fe0,#1466c4) !important;color:#fff !important;box-shadow:0 3px 8px rgba(20,102,196,0.4) !important;}
+    html[data-theme="blue"] .shortcut-toggle-btn{background:rgba(255,255,255,0.75) !important;color:#7893a6 !important;box-shadow:0 3px 8px rgba(40,95,165,0.18) !important;}
+    html[data-theme="blue"] .panel{background:var(--panel-glass-soft) !important;border:1px solid rgba(120,170,215,0.45) !important;box-shadow:0 10px 26px rgba(40,95,165,0.18) !important;}
+    html[data-theme="blue"] .chip{background:rgba(20,102,196,0.12) !important;color:#456d8f !important;border:1px solid rgba(120,170,215,0.5) !important;}
+    html[data-theme="blue"] .btn{background:linear-gradient(135deg,#3f8fe0,#1466c4) !important;color:#fff !important;box-shadow:0 6px 14px rgba(20,102,196,0.35) !important;}
+    html[data-theme="blue"] .btn-secondary{background:linear-gradient(135deg,#6aa6e8,#3a82d6) !important;color:#fff !important;box-shadow:0 5px 12px rgba(58,130,214,0.32) !important;}
+    html[data-theme="blue"] .btn-ghost{background:transparent !important;border:1px solid rgba(120,170,215,0.7) !important;color:#7893a6 !important;}
+    html[data-theme="blue"] .btn:active{box-shadow:0 3px 8px rgba(40,95,165,0.25) !important;}
+    html[data-theme="blue"] .input{background:rgba(255,255,255,0.92) !important;color:#2f4d63 !important;border:1px solid rgba(120,170,215,0.6) !important;}
+    html[data-theme="blue"] .input:focus{border-color:#1466c4 !important;box-shadow:0 0 0 2px rgba(20,102,196,0.22) !important;}
+    html[data-theme="blue"] .search-row{background:rgba(255,255,255,0.88) !important;border:1px solid rgba(120,170,215,0.6) !important;box-shadow:0 6px 16px rgba(40,95,165,0.16) !important;}
+    html[data-theme="blue"] .search-prefix{color:#1466c4 !important;text-shadow:none !important;}
+    html[data-theme="blue"] .source-chip{background:rgba(255,255,255,0.75) !important;border:1px solid rgba(120,170,215,0.5) !important;color:#5b7386 !important;}
+    html[data-theme="blue"] .limit-row select{background:rgba(255,255,255,0.88) !important;border:1px solid rgba(120,170,215,0.55) !important;color:#2f4d63 !important;}
+    html[data-theme="blue"] .search-mini-item{background:rgba(255,255,255,0.76) !important;border:1px solid rgba(120,170,215,0.35) !important;color:#2f4d63 !important;}
+    html[data-theme="blue"] .search-mini-item:hover{background:rgba(205,230,250,0.95) !important;box-shadow:0 6px 14px rgba(40,95,165,0.2) !important;}
+    html[data-theme="blue"] .mini-badge{background:rgba(20,102,196,0.12) !important;border:1px solid rgba(120,170,215,0.5) !important;color:#7893a6 !important;}
+    html[data-theme="blue"] .player-panel{background:radial-gradient(circle at 50% -40%,rgba(120,180,235,0.35),transparent 60%),rgba(255,255,255,0.72) !important;}
+    html[data-theme="blue"] .cover-wrapper{background:linear-gradient(135deg,#cbe3fa,#d3e2f7) !important;box-shadow:0 10px 24px rgba(40,95,165,0.25) !important;}
+    html[data-theme="blue"] .cover-placeholder{color:#456d8f !important;}
+    html[data-theme="blue"] .cover-disc{border:10px solid rgba(255,255,255,0.9) !important;background:radial-gradient(circle,#d0e5f9 0,#fff 45%,#d4e3f7 70%,#fff 100%) !important;}
+    html[data-theme="blue"] .cover-disc::before{background:radial-gradient(circle at 30% 0,#3f8fe0,#2b7ed0,#3f86d8) !important;}
+    html[data-theme="blue"] .cover-disc::after{background:#fff !important;}
+    html[data-theme="blue"] .source-pill{background:rgba(255,255,255,0.75) !important;border:1px solid rgba(120,170,215,0.5) !important;}
+    html[data-theme="blue"] .source-pill.source-netease{color:#d9758a !important;background:rgba(217,117,138,0.12) !important;}
+    html[data-theme="blue"] .source-pill.source-qq{color:#1466c4 !important;background:rgba(20,102,196,0.12) !important;}
+    html[data-theme="blue"] .source-pill.source-kuwo{color:#8a7ad0 !important;background:rgba(138,122,208,0.12) !important;}
+    html[data-theme="blue"] .source-pill.source-joox{color:#4fbfa8 !important;background:rgba(79,191,168,0.12) !important;}
+    html[data-theme="blue"] .lossless-pill{border:1px solid rgba(79,191,168,0.7) !important;color:#2f9d86 !important;background:rgba(79,191,168,0.15) !important;}
+    html[data-theme="blue"] .status-pill{background:rgba(255,255,255,0.75) !important;border:1px solid rgba(120,170,215,0.5) !important;color:#7893a6 !important;}
+    html[data-theme="blue"] .progress-bar-wrapper{background:rgba(120,170,215,0.4) !important;}
+    html[data-theme="blue"] .progress-bar{background:linear-gradient(90deg,#3f8fe0,#1466c4,#3a82d6) !important;}
+    html[data-theme="blue"] .progress-handle{background:#fff !important;border:2px solid #1466c4 !important;box-shadow:0 1px 5px rgba(40,95,165,0.4) !important;}
+    html[data-theme="blue"] .lyrics-container{background:radial-gradient(circle at 50% 0,rgba(160,205,245,0.40),transparent 60%),rgba(255,255,255,0.68) !important;border:1px solid rgba(120,170,215,0.45) !important;box-shadow:0 10px 26px rgba(40,95,165,0.16) !important;}
+    html[data-theme="blue"] .lyrics-container::before{opacity:0.18 !important;}
+    html[data-theme="blue"] .lyrics-container::after{opacity:0.28 !important;}
+    html[data-theme="blue"] .lyrics-title-line{color:#456d8f !important;}
+    html[data-theme="blue"] .lyrics-line{color:rgba(70,100,125,0.80) !important;}
+    html[data-theme="blue"] .lyrics-line.active{background:linear-gradient(120deg,#1466c4,#3a82d6,#4fbfa8) !important;text-shadow:0 1px 3px rgba(255,255,255,0.9) !important;}
+    html[data-theme="blue"] .lyrics-empty{color:#7893a6 !important;}
+    html[data-theme="blue"] .playlist-panel{background:radial-gradient(circle at 100% -40%,rgba(190,220,255,0.40),transparent 60%),rgba(255,255,255,0.72) !important;}
+    html[data-theme="blue"] .playlist-tabs{border:1px solid rgba(120,170,215,0.55) !important;background:rgba(255,255,255,0.7) !important;}
+    html[data-theme="blue"] .playlist-tab{color:#7893a6 !important;}
+    html[data-theme="blue"] .playlist-tab.active{background:linear-gradient(135deg,#6aa6e8,#3a82d6) !important;color:#fff !important;box-shadow:0 3px 8px rgba(58,130,214,0.35) !important;}
+    html[data-theme="blue"] .playlist-bar{background:linear-gradient(180deg,rgba(255,255,255,0.92),rgba(220,238,252,0.75)) !important;border-bottom:1px solid rgba(120,170,215,0.4) !important;}
+    html[data-theme="blue"] .playlist-select-tools select{background:rgba(255,255,255,0.88) !important;border:1px solid rgba(120,170,215,0.55) !important;color:#2f4d63 !important;}
+    html[data-theme="blue"] .playmode-btn{background:rgba(255,255,255,0.75) !important;color:#7893a6 !important;box-shadow:0 2px 6px rgba(40,95,165,0.15) !important;}
+    html[data-theme="blue"] .playmode-btn.active{background:linear-gradient(135deg,#6aa6e8,#3a82d6) !important;color:#fff !important;box-shadow:0 3px 8px rgba(58,130,214,0.35) !important;}
+    html[data-theme="blue"] .track-item{background:rgba(255,255,255,0.72) !important;border:1px solid rgba(120,170,215,0.35) !important;color:#2f4d63 !important;}
+    html[data-theme="blue"] .track-item:hover{background:rgba(205,230,250,0.95) !important;box-shadow:0 6px 14px rgba(40,95,165,0.2) !important;}
+    html[data-theme="blue"] .track-item.playing{border-color:#1466c4 !important;box-shadow:0 0 12px rgba(20,102,196,0.45) !important;}
+    html[data-theme="blue"] .btn-fav-active{background:linear-gradient(135deg,#f2a8b6,#ec8a9c) !important;color:#fff !important;box-shadow:0 3px 10px rgba(236,138,156,0.45) !important;}
+    html[data-theme="blue"] footer{color:#8ba1b1 !important;}
+    html[data-theme="blue"] #toast{background:rgba(255,255,255,0.96) !important;border:1px solid rgba(120,170,215,0.6) !important;color:#2f4d63 !important;box-shadow:0 8px 22px rgba(40,95,165,0.25) !important;}
+    html[data-theme="blue"] .ripple-circle{border:2px solid rgba(20,102,196,0.75) !important;box-shadow:0 0 12px rgba(20,102,196,0.6) !important;background:radial-gradient(circle,rgba(190,220,250,0.5),rgba(20,102,196,0)) !important;}
+    html[data-theme="blue"] .ripple-circle-inner{border:1px solid rgba(58,130,214,0.8) !important;box-shadow:0 0 12px rgba(58,130,214,0.6) !important;background:radial-gradient(circle,rgba(210,228,250,0.5),rgba(58,130,214,0)) !important;}
+    html[data-theme="blue"] .search-results-mini::-webkit-scrollbar-track,
+    html[data-theme="blue"] .playlist-main::-webkit-scrollbar-track,
+    html[data-theme="blue"] .lyrics-container::-webkit-scrollbar-track{background:rgba(120,170,215,0.2) !important;}
+    html[data-theme="blue"] .search-results-mini::-webkit-scrollbar-thumb,
+    html[data-theme="blue"] .playlist-main::-webkit-scrollbar-thumb,
+    html[data-theme="blue"] .lyrics-container::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#3f8fe0,#3f86d8) !important;box-shadow:none !important;}
+    html[data-theme="blue"] .search-results-mini,
+    html[data-theme="blue"] .playlist-main,
+    html[data-theme="blue"] .lyrics-container{scrollbar-color:#3f8fe0 rgba(120,170,215,0.2) !important;}
+    html[data-theme="blue"] .modal-backdrop{background:rgba(35,70,115,0.32) !important;}
+    html[data-theme="blue"] .modal{background:rgba(255,255,255,0.97) !important;border:1px solid rgba(120,170,215,0.6) !important;box-shadow:0 16px 36px rgba(45,95,155,0.28) !important;color:#2f4d63 !important;}
+    html[data-theme="blue"] .modal-title-icon{background:linear-gradient(135deg,#c2dffb,#ccdef8) !important;box-shadow:0 3px 8px rgba(20,102,196,0.3) !important;}
+    html[data-theme="blue"] .modal-close-btn{color:#8ba1b1 !important;}
+    html[data-theme="blue"] .modal input{background:rgba(255,255,255,0.95) !important;border:1px solid rgba(120,170,215,0.6) !important;color:#2f4d63 !important;}
+    html[data-theme="blue"] .shortcut-card{background:rgba(255,255,255,0.8) !important;border:1px solid rgba(120,170,215,0.45) !important;}
+    html[data-theme="blue"] .shortcut-key kbd{border:1px solid rgba(120,170,215,0.7) !important;background:rgba(205,230,250,0.85) !important;color:#5b7386 !important;}
+    html[data-theme="blue"] .backup-btn{background:linear-gradient(135deg,#cfe4fa,#e0effc) !important;color:#14568f !important;border:1.5px solid #9bc8f0 !important;box-shadow:0 3px 10px rgba(40,95,165,0.18);}
+    html[data-theme="blue"] .backup-btn:hover{background:linear-gradient(135deg,#aed4f5,#d2e9fb) !important;}
+    html[data-theme="blue"] .restore-btn{background:linear-gradient(135deg,#d4e3f7,#e4eefb) !important;color:#3a5f9e !important;border:1.5px solid #a9c2ec !important;box-shadow:0 3px 10px rgba(58,130,214,0.18);}
+    html[data-theme="blue"] .restore-btn:hover{background:linear-gradient(135deg,#b8c9ed,#d8e4fa) !important;}
+    html[data-theme="blue"] .signature-line:hover{background:rgba(255,255,255,0.6) !important;}
+    html[data-theme="blue"] .signature-line:focus{background:rgba(255,255,255,0.95) !important;box-shadow:0 0 0 2px rgba(20,102,196,0.35) !important;color:#174e80 !important;}
+    html[data-theme="blue"] .signature-line:empty::before{color:#a9becd !important;}
+    html[data-theme="blue"] .footer-powered{color:#14568f !important;background:rgba(185,218,250,0.6) !important;border:1px solid rgba(150,195,240,0.85) !important;}
+    html[data-theme="blue"] .footer-powered:hover{background:rgba(165,205,245,0.95) !important;}
 </style>
+<script>
+  /* 在页面渲染前应用已保存的皮肤，避免粉色闪烁 */
+  try {
+    var savedTheme = localStorage.getItem('avril-music-theme');
+    document.documentElement.setAttribute('data-theme', savedTheme === 'blue' ? 'blue' : 'pink');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'pink');
+  }
+</script>
 </head>
 <body>
   <canvas id="bg-canvas"></canvas>
@@ -1394,12 +1590,14 @@
   <div class="app">
     <header class="ripple-target">
       <div class="logo-area">
-        <div class="pikachu-box ripple-target">
-          <!-- Avril 头像：内联 SVG，无需外部图片文件 -->
-          <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23ffd6e8%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23e2d4ff%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%2750%27%20fill%3D%27url%28%23g%29%27%2F%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%2743%27%20fill%3D%27none%27%20stroke%3D%27%23ffffff%27%20stroke-opacity%3D%270.65%27%20stroke-width%3D%272%27%2F%3E%3Ctext%20x%3D%2750%27%20y%3D%2769%27%20font-size%3D%2758%27%20font-family%3D%27Georgia%2Cserif%27%20font-style%3D%27italic%27%20font-weight%3D%27bold%27%20text-anchor%3D%27middle%27%20fill%3D%27%23ffffff%27%3EA%3C%2Ftext%3E%3C%2Fsvg%3E" alt="Avril" class="pikachu-img">
+        <div class="pikachu-box ripple-target" id="avatar-box" title="点击更换头像 / Click to change avatar">
+          <!-- Avril 头像：内联 SVG，无需外部图片文件；可点击更换为本地图片 -->
+          <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23ffd6e8%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23e2d4ff%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%2750%27%20fill%3D%27url%28%23g%29%27%2F%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%2743%27%20fill%3D%27none%27%20stroke%3D%27%23ffffff%27%20stroke-opacity%3D%270.65%27%20stroke-width%3D%272%27%2F%3E%3Ctext%20x%3D%2750%27%20y%3D%2769%27%20font-size%3D%2758%27%20font-family%3D%27Georgia%2Cserif%27%20font-style%3D%27italic%27%20font-weight%3D%27bold%27%20text-anchor%3D%27middle%27%20fill%3D%27%23ffffff%27%3EA%3C%2Ftext%3E%3C%2Fsvg%3E" alt="Avril" class="pikachu-img" id="avatar-img">
+          <button class="avatar-reset-btn" id="avatar-reset-btn" type="button" title="恢复默认头像 / Reset avatar">↺</button>
+          <input type="file" id="avatar-input" accept="image/*" hidden>
         </div>
         <div class="title-text">
-          <h1 data-i18n="appTitle">Avril 的音乐站</h1>
+          <h1 id="site-title" class="site-title" data-i18n="appTitle" contenteditable="true" spellcheck="false" data-placeholder="网站名称" title="点击修改网站名称 / Click to edit title">Avril 的音乐站</h1>
           <p id="signature-line" class="signature-line" contenteditable="true"
              data-placeholder="点这里写签名 / 心情…" spellcheck="false"></p>
         </div>
@@ -1409,13 +1607,17 @@
           <button class="lang-btn active" data-lang="zh">中</button>
           <button class="lang-btn" data-lang="en">EN</button>
         </div>
+        <div class="theme-toggle ripple-target" title="切换皮肤 / Switch theme">
+          <button class="theme-btn active" data-theme="pink">🌸 粉</button>
+          <button class="theme-btn" data-theme="blue">💧 蓝</button>
+        </div>
         <div class="shortcut-hint" data-i18n="shortcutHint">
           快捷键：Space 播放/暂停 · ←/→ 跳转 · ↑/↓ 音量 · N/P 切歌 · F 收藏 · L 切换歌词效果
         </div>
         <button id="shortcut-toggle-btn" class="shortcut-toggle-btn ripple-target" title="快捷键说明">⌨️</button>
         <div class="library-actions">
-          <button id="backup-btn" class="btn backup-btn ripple-target" title="备份收藏到文件">💾 备份收藏</button>
-          <button id="restore-btn" class="btn restore-btn ripple-target" title="从文件恢复收藏">📂 恢复收藏</button>
+          <button id="backup-btn" class="btn backup-btn ripple-target" data-i18n="backupBtn" title="备份全部设置到文件">💾 备份设置</button>
+          <button id="restore-btn" class="btn restore-btn ripple-target" data-i18n="restoreBtn" title="从文件恢复全部设置">📂 恢复设置</button>
           <input id="restore-input" type="file" accept="application/json,.json" style="display:none;" />
         </div>
       </div>
@@ -1748,11 +1950,15 @@
         toastPlaylistImported:"导入完成",
         toastPlaylistImportEmpty:"导入文件里没有可用歌单或收藏。",
         toastPlaylistImportError:"导入失败，请确认文件是本站导出的 JSON。",
-        toastPlaylistExported:"备份文件已下载，请把 library.json 覆盖到仓库，永久保存。",
-        backupBtn:"备份收藏",
-        restoreBtn:"恢复收藏",
-        toastBackupReminder:"收藏最近有变动，记得点「备份收藏」保存哦～",
+        toastPlaylistExported:"歌单文件已下载，可用「恢复设置」导入。",
+        backupBtn:"💾 备份设置",
+        restoreBtn:"📂 恢复设置",
+        toastBackupReminder:"个人设置最近有变动，记得点「备份设置」保存哦～",
         toastPlaylistExportEmpty:"暂无可导出的歌单。",
+        toastSettingsExported:"全部设置已导出（收藏、歌单、皮肤、签名、标题、头像），请妥善保存这个文件。",
+        toastSettingsRestored:"全部设置已恢复完成。",
+        toastSettingsExportEmpty:"暂无可导出的个人设置。",
+        toastSettingsImportError:"导入失败，请确认文件是本站导出的「全部设置」备份。",
         toastPlaylistEmpty:"当前歌单为空，先添加几首歌吧~",
         toastPlaymodeList:"播放模式：列表循环",
         toastPlaymodeSingle:"播放模式：单曲循环",
@@ -1832,11 +2038,15 @@
         toastPlaylistImported:"Import completed",
         toastPlaylistImportEmpty:"No usable playlists or favorites found in this file.",
         toastPlaylistImportError:"Import failed. Please choose a JSON file exported by this site.",
-        toastPlaylistExported:"Backup downloaded. Replace library.json in the repo to save forever.",
-        backupBtn:"Backup",
-        restoreBtn:"Restore",
-        toastBackupReminder:"Favorites changed recently — tap Backup to save them.",
+        toastPlaylistExported:"Playlist file downloaded. Import it with Restore Settings.",
+        backupBtn:"💾 Backup",
+        restoreBtn:"📂 Restore",
+        toastBackupReminder:"Settings changed recently — tap Backup Settings to save them.",
         toastPlaylistExportEmpty:"No playlist to export.",
+        toastSettingsExported:"All settings exported (favorites, playlists, theme, signature, title, avatar). Keep this file safe.",
+        toastSettingsRestored:"All settings restored successfully.",
+        toastSettingsExportEmpty:"No personal settings to export.",
+        toastSettingsImportError:"Import failed. Please choose a full-settings backup exported by this site.",
         toastPlaylistEmpty:"Playlist is empty. Add some songs first.",
         toastPlaymodeList:"Play mode: list loop",
         toastPlaymodeSingle:"Play mode: single loop",
@@ -1856,6 +2066,7 @@
 
     const state = {
       language:'zh',
+      theme:'pink',
       enabledSources:{netease:true, qq:true, kuwo:true, joox:false},
       perSourceLimit:10,
       perSourceCurrentLimit:{netease:10, qq:10, kuwo:10, joox:10},
@@ -1923,6 +2134,8 @@
         btn.classList.toggle('active',btn.dataset.lang===lang);
       });
       document.querySelectorAll('[data-i18n]').forEach(el=>{
+        // 用户自定义过网站名称后，不再用语言包覆盖
+        if(el.id==='site-title' && el.dataset.custom==='1') return;
         const key=el.dataset.i18n;
         if(key) el.textContent = t(key);
       });
@@ -1934,6 +2147,16 @@
         : 'e.g. Commute mix / Avril favorites';
       if(dom.playlistSelect) renderPlaylistOptions();
       updatePlaylistInfoLabel();
+    }
+
+    function setTheme(theme){
+      if(theme!=='pink' && theme!=='blue') theme='pink';
+      state.theme=theme;
+      document.documentElement.setAttribute('data-theme',theme);
+      try{localStorage.setItem('avril-music-theme',theme);}catch(e){}
+      document.querySelectorAll('.theme-btn').forEach(btn=>{
+        btn.classList.toggle('active',btn.dataset.theme===theme);
+      });
     }
 
     // ========== 旧的质量映射函数，暂时保留（不再使用 API 的 quality 字段） ==========
@@ -2150,33 +2373,110 @@
       return {empty:false, addedFavorites, addedPlaylists, addedPlaylistTracks, totalAdded};
     }
 
-    function handleImportPlaylistFile(e){
+    // ===================== 全部设置 备份 / 恢复 =====================
+    // 用字面量键名，避免 const 声明先于此处造成的暂时性死区问题
+    function getAllSettingsKeys(){
+      return [
+        'avril-music-theme',
+        'avril-music-lang',
+        'avril-music-library-v1',
+        'avril-music-backup-meta',
+        'avril-music-signature',
+        'avril-music-site-title',
+        'avril-music-avatar'
+      ];
+    }
+    const SETTINGS_BACKUP_TYPE='avril-music-full-settings-v1';
+
+    function exportAllSettings(){
+      const settings={};
+      getAllSettingsKeys().forEach(k=>{
+        try{
+          const v=localStorage.getItem(k);
+          if(v!==null) settings[k]=v;
+        }catch(e){}
+      });
+      const payload={
+        app:'Avril Music Station',
+        type:SETTINGS_BACKUP_TYPE,
+        version:1,
+        exportedAt:new Date().toISOString(),
+        settings
+      };
+      const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      a.href=url;
+      a.download='avril-settings.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      markLibraryBackedUp();
+      showToast(t('toastSettingsExported'));
+    }
+
+    async function applyFullSettings(settings){
+      const data=(settings && typeof settings==='object') ? settings : {};
+      const keys=getAllSettingsKeys();
+      // 先清空再写回，保证恢复是"还原到备份时的状态"而非叠加
+      keys.forEach(k=>{
+        try{
+          if(Object.prototype.hasOwnProperty.call(data,k) && data[k]!==null) localStorage.setItem(k,data[k]);
+          else localStorage.removeItem(k);
+        }catch(e){}
+      });
+      // 重置内存状态后重新加载
+      state.favorites=[];
+      state.playlists=[];
+      if(state.trackMap && state.trackMap.clear) state.trackMap.clear();
+      loadLibraryFromStorage();
+      await loadSharedLibrary();
+      loadSignature();
+      loadSiteTitle();
+      loadAvatar();
+      try{const lg=localStorage.getItem('avril-music-lang'); if(lg) state.language=lg;}catch(e){}
+      try{const th=localStorage.getItem('avril-music-theme'); if(th) state.theme=th;}catch(e){}
+      setLanguage(state.language);
+      setTheme(state.theme);
+      renderPlaylistOptions();
+      renderPlaylistList();
+      updateMainFavButton();
+    }
+
+    function handleRestoreFile(e){
       const input=e.target;
       const file=input.files && input.files[0];
       if(!file) return;
 
       const reader=new FileReader();
-      reader.onload=()=>{
+      reader.onload=async ()=>{
         try{
           const data=JSON.parse(reader.result);
-          const stat=importPlaylistData(data);
-          if(stat.empty){
-            showToast(t('toastPlaylistImportEmpty'));
+          if(data && (data.type===SETTINGS_BACKUP_TYPE || (data.settings && typeof data.settings==='object'))){
+            await applyFullSettings(data.settings);
+            showToast(t('toastSettingsRestored'));
           }else{
-            const msg=state.language==='zh'
-              ? `${t('toastPlaylistImported')}：新增 ${stat.addedPlaylists} 个歌单，${stat.addedFavorites} 首收藏，${stat.addedPlaylistTracks} 首歌单歌曲。`
-              : `${t('toastPlaylistImported')}: ${stat.addedPlaylists} playlists, ${stat.addedFavorites} favorites, ${stat.addedPlaylistTracks} playlist tracks added.`;
-            showToast(msg);
+            // 兼容旧格式：仅含 favorites / playlists 的 library.json
+            const stat=importPlaylistData(data);
+            if(stat.empty){
+              showToast(t('toastPlaylistImportEmpty'));
+            }else{
+              const msg=state.language==='zh'
+                ? `${t('toastPlaylistImported')}：新增 ${stat.addedPlaylists} 个歌单，${stat.addedFavorites} 首收藏，${stat.addedPlaylistTracks} 首歌单歌曲。`
+                : `${t('toastPlaylistImported')}: ${stat.addedPlaylists} playlists, ${stat.addedFavorites} favorites, ${stat.addedPlaylistTracks} playlist tracks added.`;
+              showToast(msg);
+            }
           }
         }catch(err){
-          console.error('import playlist failed', err);
-          showToast(t('toastPlaylistImportError'));
+          console.error('restore settings failed', err);
+          showToast(t('toastSettingsImportError'));
         }finally{
           input.value='';
         }
       };
       reader.onerror=()=>{
-        showToast(t('toastPlaylistImportError'));
+        showToast(t('toastSettingsImportError'));
         input.value='';
       };
       reader.readAsText(file, 'utf-8');
@@ -3397,6 +3697,14 @@
       dom.shortcutToggleBtn=$('shortcut-toggle-btn');
       dom.shortcutModal=$('shortcut-modal');
       dom.shortcutCloseBtn=$('shortcut-close');
+
+      dom.siteTitle=$('site-title');
+      dom.avatarBox=$('avatar-box');
+      dom.avatarImg=$('avatar-img');
+      dom.avatarInput=$('avatar-input');
+      dom.avatarResetBtn=$('avatar-reset-btn');
+      // 记录默认头像地址，供恢复使用（须在 setupDOM 内取，此时 img 已就绪）
+      if(dom.avatarImg) dom.defaultAvatarSrc=dom.avatarImg.src;
     }
 
     function setPlaymodeUI(){
@@ -3408,6 +3716,9 @@
     function setupEvents(){
       document.querySelectorAll('.lang-btn').forEach(btn=>{
         btn.addEventListener('click',()=>setLanguage(btn.dataset.lang));
+      });
+      document.querySelectorAll('.theme-btn').forEach(btn=>{
+        btn.addEventListener('click',()=>setTheme(btn.dataset.theme));
       });
 
       dom.searchBtn.addEventListener('click',()=>{
@@ -3530,12 +3841,14 @@
       dom.deletePlaylistBtn.addEventListener('click',deleteSelectedPlaylist);
       dom.newPlaylistBtn.addEventListener('click',openPlaylistModal);
       dom.importPlaylistBtn.addEventListener('click',()=>dom.importPlaylistInput.click());
-      dom.importPlaylistInput.addEventListener('change',handleImportPlaylistFile);
+      dom.importPlaylistInput.addEventListener('change',handleRestoreFile);
       dom.exportPlaylistBtn.addEventListener('click',exportPlaylistData);
-      if(dom.backupBtn) dom.backupBtn.addEventListener('click',exportPlaylistData);
+      if(dom.backupBtn) dom.backupBtn.addEventListener('click',exportAllSettings);
       if(dom.restoreBtn) dom.restoreBtn.addEventListener('click',()=>dom.restoreInput.click());
-      if(dom.restoreInput) dom.restoreInput.addEventListener('change',handleImportPlaylistFile);
+      if(dom.restoreInput) dom.restoreInput.addEventListener('change',handleRestoreFile);
       setupSignature();
+      setupSiteTitle();
+      setupAvatar();
       dom.playlistConfirmBtn.addEventListener('click',createPlaylist);
       dom.playlistCancelBtn.addEventListener('click',closePlaylistModal);
       dom.playlistCloseBtn.addEventListener('click',closePlaylistModal);
@@ -3561,9 +3874,8 @@
       });
 
       document.addEventListener('keydown',e=>{
-        const active=document.activeElement;
-        const tag=active?active.tagName.toLowerCase():'';
-        const typing=(tag==='input'||tag==='textarea'||(active&&active.isContentEditable));
+        const tag=document.activeElement.tagName.toLowerCase();
+        const typing=(tag==='input'||tag==='textarea');
         const playlistOpen=dom.playlistModal.classList.contains('show');
         const shortcutOpen=dom.shortcutModal.classList.contains('show');
 
@@ -3634,6 +3946,108 @@
       });
     }
 
+    // ===================== 可编辑网站名称 / 可更换头像 =====================
+    const SITE_TITLE_STORAGE_KEY='avril-music-site-title';
+    const AVATAR_STORAGE_KEY='avril-music-avatar';
+
+    function loadSiteTitle(){
+      if(!dom.siteTitle) return;
+      try{
+        const v=localStorage.getItem(SITE_TITLE_STORAGE_KEY);
+        if(v){ dom.siteTitle.textContent=v; dom.siteTitle.dataset.custom='1'; }
+      }catch(e){}
+    }
+    function saveSiteTitle(){
+      if(!dom.siteTitle) return;
+      const v=(dom.siteTitle.textContent||'').trim();
+      try{
+        if(v){ localStorage.setItem(SITE_TITLE_STORAGE_KEY,v); dom.siteTitle.dataset.custom='1'; }
+        else{ localStorage.removeItem(SITE_TITLE_STORAGE_KEY); delete dom.siteTitle.dataset.custom; }
+      }catch(e){}
+    }
+    function setupSiteTitle(){
+      if(!dom.siteTitle) return;
+      dom.siteTitle.addEventListener('input',saveSiteTitle);
+      dom.siteTitle.addEventListener('blur',saveSiteTitle);
+      dom.siteTitle.addEventListener('keydown',e=>{
+        if(e.key==='Enter'){ e.preventDefault(); dom.siteTitle.blur(); }
+        if(e.key==='Escape'){ dom.siteTitle.blur(); }
+      });
+      dom.siteTitle.addEventListener('paste',e=>{
+        e.preventDefault();
+        const text=(e.clipboardData||window.clipboardData).getData('text');
+        document.execCommand('insertText',false,text);
+      });
+    }
+
+    function loadAvatar(){
+      if(!dom.avatarImg) return;
+      try{
+        const v=localStorage.getItem(AVATAR_STORAGE_KEY);
+        if(v) dom.avatarImg.src=v;
+      }catch(e){}
+    }
+    function resetAvatar(){
+      if(!dom.avatarImg) return;
+      dom.avatarImg.src=dom.defaultAvatarSrc;
+      try{localStorage.removeItem(AVATAR_STORAGE_KEY);}catch(e){}
+      showToast(state.language==='en'?'Avatar reset':'已恢复默认头像');
+    }
+    function setupAvatar(){
+      if(!dom.avatarBox || !dom.avatarInput) return;
+      dom.avatarBox.addEventListener('click',e=>{
+        // 点恢复按钮不触发选图
+        if(e.target===dom.avatarResetBtn) return;
+        dom.avatarInput.click();
+      });
+      if(dom.avatarResetBtn){
+        dom.avatarResetBtn.addEventListener('click',e=>{
+          e.stopPropagation();
+          resetAvatar();
+        });
+      }
+      dom.avatarInput.addEventListener('change',e=>{
+        const file=e.target.files && e.target.files[0];
+        if(!file) return;
+        if(!file.type || file.type.indexOf('image/')!==0){
+          showToast(state.language==='en'?'Please choose an image':'请选择图片文件');
+          dom.avatarInput.value=''; return;
+        }
+        const reader=new FileReader();
+        reader.onload=()=>{
+          const img=new Image();
+          img.onload=()=>{
+            try{
+              // 压缩到 160x160 以内，避免 localStorage 超限
+              const size=160;
+              const scale=Math.min(1,size/Math.max(img.width,img.height));
+              const w=Math.max(1,Math.round(img.width*scale));
+              const h=Math.max(1,Math.round(img.height*scale));
+              const canvas=document.createElement('canvas');
+              canvas.width=w; canvas.height=h;
+              const ctx=canvas.getContext('2d');
+              ctx.drawImage(img,0,0,w,h);
+              const data=canvas.toDataURL('image/jpeg',0.82);
+              dom.avatarImg.src=data;
+              try{
+                localStorage.setItem(AVATAR_STORAGE_KEY,data);
+                showToast(state.language==='en'?'Avatar updated':'头像已更新');
+              }catch(err){
+                showToast(state.language==='en'?'Avatar is too large to save':'头像过大，保存失败');
+              }
+            }catch(err){
+              showToast(state.language==='en'?'Failed to process image':'图片处理失败');
+            }
+          };
+          img.onerror=()=>showToast(state.language==='en'?'Failed to read image':'图片读取失败');
+          img.src=reader.result;
+        };
+        reader.onerror=()=>showToast(state.language==='en'?'Failed to read image':'图片读取失败');
+        reader.readAsDataURL(file);
+        dom.avatarInput.value='';
+      });
+    }
+
     // ===================== 仓库共享歌单 / 备份提醒 =====================
     async function loadSharedLibrary(){
       // 只在本地库完全为空时导入仓库主备份，避免覆盖用户自己的收藏
@@ -3671,13 +4085,17 @@
     async function init(){
       setupDOM();
       try{const lg=localStorage.getItem('avril-music-lang'); if(lg)state.language=lg;}catch(e){}
+      try{const th=localStorage.getItem('avril-music-theme'); if(th)state.theme=th;}catch(e){}
       loadLibraryFromStorage();
       loadSignature();
+      loadSiteTitle();
+      loadAvatar();
       await loadSharedLibrary();
       setupParticles();
       setupRipple();
       setupEvents();
       setLanguage(state.language);
+      setTheme(state.theme);
       renderPlaylistOptions();
       renderPlaylistList();
       setPlaymodeUI();
